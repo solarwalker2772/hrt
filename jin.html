@@ -1,0 +1,1231 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030712">
+<title>JARVIS OS 3.0</title>
+<style>
+:root{
+  --bg:#030712;
+  --cyan:#00f3ff;
+  --blue:#087dff;
+  --green:#54ffc4;
+  --red:#ff526d;
+  --text:#e4fbff;
+  --muted:#82aab8;
+  --line:#00f3ff45;
+}
+*{box-sizing:border-box}
+html,body{
+  width:100%;height:100%;margin:0;
+  overflow:hidden;background:var(--bg);
+  color:var(--text);font:13px Arial,sans-serif;
+}
+button,input,textarea{font:inherit}
+button{
+  background:#00f3ff13;color:var(--cyan);
+  border:1px solid var(--line);border-radius:6px;
+  padding:7px 10px;cursor:pointer;transition:.2s;
+}
+button:hover{background:#00f3ff30;box-shadow:0 0 12px #00f3ff55}
+button:focus-visible,input:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--cyan);
+}
+input,textarea{
+  background:#020c1b;color:white;
+  border:1px solid var(--line);border-radius:5px;
+  padding:8px;min-width:0;
+}
+input[type=range],input[type=checkbox]{accent-color:var(--cyan)}
+input[type=range]{padding:0}
+h1,h2,p{margin:0}
+h1{
+  font-size:clamp(19px,2vw,29px);
+  letter-spacing:7px;color:var(--cyan);
+  text-shadow:0 0 18px #00f3ff88;
+}
+h2{
+  font-size:11px;letter-spacing:2px;
+  color:var(--cyan);margin-bottom:10px;
+}
+small,.muted{color:var(--muted);font-size:11px}
+#background{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:-2;pointer-events:none;
+}
+.scanlines{
+  position:fixed;inset:0;pointer-events:none;z-index:10;
+  opacity:.12;
+  background:repeating-linear-gradient(
+        transparent 0 4px,#00f3ff 5px 6px
+  );
+}
+.app{
+  height:100dvh;width:100%;
+  display:flex;flex-direction:column;
+  padding:12px 18px;gap:10px;
+}
+header{
+  flex:0 0 55px;min-height:0;
+  display:flex;justify-content:space-between;
+  align-items:center;border-bottom:1px solid var(--line);
+}
+.online{color:var(--green);text-align:right;letter-spacing:1px}
+.dashboard{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);
+  gap:12px;
+}
+.column{
+  min-height:0;display:flex;flex-direction:column;gap:10px;
+}
+.panel{
+  min-height:0;overflow:hidden;
+  background:#061326df;border:1px solid var(--line);
+  border-radius:10px;padding:12px;
+  box-shadow:inset 0 0 20px #00f3ff08,0 0 15px #00f3ff09;
+  backdrop-filter:blur(12px);
+}
+.panel.flex{display:flex;flex-direction:column}
+.panel .scroll{flex:1;min-height:0;overflow-y:auto}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row input[type=text]{flex:1}
+.full{width:100%}
+.clock{font-size:clamp(22px,2.5vw,39px);font-weight:bold}
+.temp{font-size:clamp(22px,2.5vw,36px);color:var(--cyan);margin:6px 0}
+.quick{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+}
+.quick button{font-size:11px;padding:7px 2px}
+.center{text-align:center}
+.reactor-panel{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-evenly;
+}
+.reactor{
+  position:relative;
+  width:min(32vh,270px);height:min(32vh,270px);
+  min-width:145px;min-height:145px;
+  border:0;border-radius:50%;
+  background:transparent;padding:0;
+  display:grid;place-items:center;
+  filter:drop-shadow(0 0 15px #00f3ff88);
+}
+.reactor:hover{background:transparent}
+.ring{
+  position:absolute;border-radius:50%;
+  border:2px solid transparent;pointer-events:none;
+}
+.r1{
+  inset:0;border-top-color:var(--cyan);
+  border-bottom-color:var(--cyan);
+  animation:spin 12s linear infinite;
+}
+.r2{
+  inset:8%;border-left:4px dashed var(--cyan);
+  border-right:4px dashed var(--cyan);
+  animation:spin 8s linear infinite reverse;
+}
+.r3{
+  inset:17%;border:3px dotted var(--blue);
+  animation:spin 5s linear infinite;
+}
+.r4{
+  inset:27%;border:6px solid #00f3ff66;
+  box-shadow:0 0 22px var(--cyan),inset 0 0 18px var(--blue);
+  animation:pulse 2s infinite;
+}
+.core{
+  position:absolute;inset:35%;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,#00f3ff 22%,#0074a4 60%,#001222 90%);
+  box-shadow:0 0 35px var(--cyan);
+  color:#001625;font-size:10px;font-weight:bold;
+  letter-spacing:1px;
+}
+.reactor.listening .core{
+  box-shadow:0 0 65px var(--green);
+  animation:pulse .7s infinite;
+}
+.reactor.listening .ring{border-top-color:var(--green)}
+#spectrum{
+  position:absolute;inset:-8%;width:116%;height:116%;
+  pointer-events:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.07);opacity:.65}}
+#status{color:var(--cyan);font-size:12px;letter-spacing:2px}
+#micStatus{color:var(--green);font-size:11px}
+#terminal{
+  flex:1;min-height:0;overflow-y:auto;
+  background:#0008;border:1px solid var(--line);
+  border-radius:6px;padding:8px;
+  font:11px/1.6 monospace;text-align:left;
+  overflow-wrap:anywhere;
+}
+.user{color:white}.ai{color:var(--cyan)}.system{color:var(--green)}
+.item{
+  display:flex;align-items:center;gap:6px;
+  border-bottom:1px solid #00f3ff22;padding:6px 0;
+  overflow-wrap:anywhere;
+}
+.item span{flex:1;min-width:0}
+.item.done span{text-decoration:line-through;opacity:.5}
+.item button{padding:3px 7px}
+.controls{display:flex;justify-content:center;gap:8px}
+.controls button{font-size:17px}
+textarea{resize:none;width:100%;height:100%}
+#alarmOverlay{
+  display:none;position:fixed;inset:0;z-index:100;
+  background:#000e;align-items:center;justify-content:center;
+  flex-direction:column;gap:25px;text-align:center;
+}
+#alarmOverlay h1{font-size:clamp(30px,5vw,70px);color:var(--red)}
+#alarmOverlay button{font-size:22px;padding:15px 35px}
+footer{
+  flex:0 0 14px;text-align:center;
+  color:var(--muted);font-size:10px;letter-spacing:2px;
+}
+@media(max-width:900px){
+  .app{padding:7px;gap:5px}
+  .dashboard{gap:5px}
+  .column{gap:5px}
+  .panel{padding:7px}
+  .quick button{font-size:9px}
+  h2{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ring{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="background"></canvas>
+<div class="scanlines"></div>
+<div id="alarmOverlay">
+  <h1>⚠ JARVIS ALERT ⚠</h1>
+  <h2 id="alertText"></h2>
+  <button id="dismiss">DISMISS ALARM</button>
+</div>
+<div class="app">
+<header>
+  <div>
+        <h1>J.A.R.V.I.S.</h1>
+        <small>PERSONAL INTELLIGENCE SYSTEM · MARK III</small>
+  </div>
+  <div class="online">
+        ● SYSTEM ONLINE<br>
+        <span id="headerClock"></span>
+        <button id="fullscreen">⛶</button>
+  </div>
+</header>
+<main class="dashboard">
+<!-- LEFT -->
+<section class="column">
+  <div class="panel" style="flex:1">
+        <h2>◈ IST CLOCK</h2>
+        <div class="clock" id="clock">--:--:--</div>
+        <p id="date" class="muted"></p>
+        <small>SARJAPUR · BANGALORE</small>
+  </div>
+  <div class="panel" style="flex:1.25">
+        <h2>◈ LIVE WEATHER</h2>
+        <div class="temp" id="temp">--°C</div>
+        <p id="weather">Connecting...</p>
+        <p id="humidity" class="muted"></p>
+        <p id="wind" class="muted"></p>
+        <button id="refresh">↻ REFRESH</button>
+        <small>Open-Meteo</small>
+  </div>
+  <div class="panel" style="flex:1.25">
+        <h2>◈ QUICK LAUNCH</h2>
+        <div class="quick" id="launchers"></div>
+  </div>
+  <div class="panel" style="flex:1">
+        <h2>◈ STUDY TIMER</h2>
+        <div class="clock" id="focusDisplay">25:00</div>
+        <div class="row">
+          <input id="focusMinutes" type="number" min="1" max="180"
+            value="25" style="width:55px">
+          <button id="focusStart">▶</button>
+          <button id="focusPause">Ⅱ</button>
+          <button id="focusReset">↻</button>
+        </div>
+  </div>
+  <div class="panel" style="flex:.7">
+        <h2>◈ SYSTEM</h2>
+        <div class="row">
+          <button id="notify">🔔 ALERTS</button>
+          <button id="backup">⬇ BACKUP</button>
+          <button id="help">? HELP</button>
+        </div>
+  </div>
+</section>
+<!-- CENTRE -->
+<section class="column">
+  <div class="panel reactor-panel center" style="flex:1.8">
+        <h2>◈ ARTIFICIAL INTELLIGENCE CORE</h2>
+        <button class="reactor" id="reactor"
+          aria-label="Click Arc Reactor to speak to JARVIS">
+          <canvas id="spectrum" width="340" height="340"></canvas>
+          <span class="ring r1"></span>
+          <span class="ring r2"></span>
+          <span class="ring r3"></span>
+          <span class="ring r4"></span>
+          <span class="core">JARVIS</span>
+        </button>
+        <div>
+          <h2 id="status">AWAITING ACTIVATION</h2>
+          <p id="micStatus">● MICROPHONE OFF</p>
+          <small>CLICK THE ARC REACTOR TO SPEAK</small>
+        </div>
+        <div class="row" style="width:100%">
+          <input id="commandInput" type="text"
+            placeholder="Or type a command...">
+          <button id="send">EXECUTE</button>
+        </div>
+  </div>
+  <div class="panel flex" style="flex:1">
+        <h2>◈ COMMAND TERMINAL</h2>
+        <div id="terminal" aria-live="polite"></div>
+        <div class="row" style="margin-top:6px">
+          <button id="clear">CLEAR LOG</button>
+          <small>Voice commands and replies</small>
+        </div>
+  </div>
+</section>
+<!-- RIGHT -->
+<section class="column">
+  <div class="panel flex" style="flex:1.6">
+        <h2>◈ SONGS</h2>
+        <p id="songName">No song selected</p>
+        <audio id="audio" crossorigin="anonymous"></audio>
+        <input id="seek" class="full" type="range" min="0" max="100" value="0">
+        <div class="row" style="justify-content:space-between">
+          <small id="elapsed">0:00</small>
+          <small id="duration">0:00</small>
+        </div>
+        <div class="controls">
+          <button id="previous">⏮</button>
+          <button id="play">▶</button>
+          <button id="next">⏭</button>
+          <button id="shuffle">🔀</button>
+        </div>
+        <div class="row">
+          🔊
+          <input id="volume" type="range" min="0" max="1"
+            step=".01" value=".7">
+        </div>
+        <input id="files" class="full" type="file"
+          accept="audio/*" multiple>
+        <div class="scroll" id="playlist"></div>
+  </div>
+  <div class="panel flex" style="flex:1.2">
+        <h2>◈ TASKS</h2>
+        <div class="row">
+          <input id="taskInput" type="text" placeholder="New task...">
+          <button id="addTask">+</button>
+        </div>
+        <div class="scroll" id="tasks"></div>
+        <small id="taskCount"></small>
+  </div>
+  <div class="panel flex" style="flex:1.2">
+        <h2>◈ ALARMS</h2>
+        <input id="alarmName" class="full" placeholder="Alarm name">
+        <input id="alarmDate" class="full" type="datetime-local">
+        <button id="addAlarm">+ SET ALARM</button>
+        <div class="scroll" id="alarms"></div>
+  </div>
+  <div class="panel flex" style="flex:.8">
+        <h2>◈ NOTES</h2>
+        <textarea id="notes" placeholder="Your notes..."></textarea>
+  </div>
+</section>
+</main>
+<footer>
+JARVIS OS 3.0 · SINGLE SCREEN INTERFACE · CHROMEOS
+</footer>
+</div>
+<script>
+"use strict";
+/* CORE UTILITIES */
+const $=id=>document.getElementById(id);
+function save(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value))}
+  catch(e){console.warn("Storage unavailable",e)}
+}
+function load(key,fallback){
+  try{return JSON.parse(localStorage.getItem(key))??fallback}
+  catch(e){return fallback}
+}
+const uid=()=>window.crypto?.randomUUID?.()||
+  String(Date.now()+Math.random());
+const clockFormat=new Intl.DateTimeFormat("en-GB",{
+  timeZone:"Asia/Kolkata",
+  hour:"2-digit",minute:"2-digit",second:"2-digit",
+  hour12:false
+});
+const dateFormat=new Intl.DateTimeFormat("en-IN",{
+  timeZone:"Asia/Kolkata",
+  weekday:"long",day:"numeric",month:"long",year:"numeric"
+});
+let speechAllowed=false;
+let weatherSummary="Weather unavailable";
+function log(message,type="system"){
+  const line=document.createElement("div");
+  line.className=type;
+  line.textContent="["+clockFormat.format(new Date())+"] "+message;
+  $("terminal").append(line);
+  ("terminal").scrollHeight;
+  while($("terminal").children.length>100){
+        $("terminal").firstChild.remove();
+  }
+}
+function status(text){
+  $("status").textContent=text.toUpperCase().slice(0,55);
+}
+function reply(text,spoken=false){
+  log("JARVIS: "+text,"ai");
+  status(text);
+  // Spoken replies only after the user activates the reactor.
+  if(!spoken||!speechAllowed||
+         !("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const voice=new SpeechSynthesisUtterance(text);
+  voice.lang="en-IN";
+  voice.rate=1;
+  voice.pitch=.85;
+  voice.volume=.85;
+  speechSynthesis.speak(voice);
+}
+/* CLOCK */
+function updateClock(){
+  const now=new Date();
+  $("clock").textContent=clockFormat.format(now);
+  $("headerClock").textContent=clockFormat.format(now)+" IST";
+  $("date").textContent=dateFormat.format(now);
+}
+updateClock();
+setInterval(updateClock,1000);
+/* LIVE WEATHER */
+const conditions={
+  0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",
+  3:"Overcast",45:"Fog",48:"Fog",
+  51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",
+  61:"Light rain",63:"Rain",65:"Heavy rain",
+  80:"Rain showers",81:"Showers",82:"Heavy showers",
+  95:"Thunderstorm",96:"Thunderstorm with hail",
+  99:"Thunderstorm with hail"
+};
+async function getWeather(){
+  $("weather").textContent="Updating weather...";
+  try{
+        const url="https://api.open-meteo.com/v1/forecast"+
+          "?latitude=12.8600&longitude=77.7864"+
+          "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"+
+          "&timezone=Asia%2FKolkata";
+        const response=await fetch(url);
+        if(!response.ok)throw Error("Weather request failed");
+        const data=await response.json();
+        const current=data.current;
+        if(!current)throw Error("No weather data");
+        const description=conditions[current.weather_code]||
+          "Variable conditions";
+        $("temp").textContent=current.temperature_2m+"°C";
+        $("weather").textContent=description;
+        $("humidity").textContent=
+          "Humidity: "+current.relative_humidity_2m+"%";
+        $("wind").textContent=
+          "Wind: "+current.wind_speed_10m+" km/h";
+        weatherSummary=current.temperature_2m+
+          " degrees Celsius, "+description;
+  }catch(error){
+        $("weather").textContent="Connection unavailable";
+        weatherSummary="Live weather is currently unavailable";
+        log(error.message);
+  }
+}
+$("refresh").onclick=getWeather;
+getWeather();
+setInterval(getWeather,15*60*1000);
+/* PARTICLE BACKGROUND */
+const bg=$("background");
+const ctx=bg.getContext("2d");
+let particles=[],width=0,height=0;
+function resize(){
+  width=bg.width=innerWidth;
+  height=bg.height=innerHeight;
+  const count=Math.min(65,Math.floor(width*height/20000));
+  particles=Array.from({length:count},()=>({
+        x:Math.random()*width,
+        y:Math.random()*height,
+        vx:(Math.random()-.5)*.5,
+        vy:(Math.random()-.5)*.5
+  }));
+}
+resize();
+addEventListener("resize",resize);
+function animateBackground(){
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle="#00f3ff88";
+  ctx.strokeStyle="#00f3ff16";
+  particles.forEach((p,i)=>{
+        p.x+=p.vx;
+        p.y+=p.vy;
+        if(p.x<0||p.x>width)p.vx*=-1;
+        if(p.y<0||p.y>height)p.vy*=-1;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,1.2,0,Math.PI*2);
+        ctx.fill();
+        for(let j=i+1;j<particles.length;j++){
+          const q=particles[j];
+          const dx=p.x-q.x,dy=p.y-q.y;
+          if(dx*dx+dy*dy<10000){
+            ctx.beginPath();
+            ctx.moveTo(p.x,p.y);
+            ctx.lineTo(q.x,q.y);
+            ctx.stroke();
+          }
+        }
+  });
+  requestAnimationFrame(animateBackground);
+}
+animateBackground();
+/* MUSIC PLAYER */
+const audio=$("audio");
+audio.volume=.7;
+const tracks=[];
+let songIndex=0;
+let shuffle=false;
+let audioContext=null;
+let analyser=null;
+let frequencies=null;
+let objectURLs=[];
+function initAudio(){
+  try{
+        if(!audioContext){
+          const AC=window.AudioContext||window.webkitAudioContext;
+          if(!AC)return;
+          audioContext=new AC();
+          analyser=audioContext.createAnalyser();
+          analyser.fftSize=256;
+          const source=audioContext.createMediaElementSource(audio);
+          source.connect(analyser);
+          analyser.connect(audioContext.destination);
+          frequencies=new Uint8Array(analyser.frequencyBinCount);
+        }
+        if(audioContext.state==="suspended"){
+          audioContext.resume().catch(()=>{});
+        }
+  }catch(error){
+        log("Audio visualiser: "+error.message);
+  }
+}
+function renderPlaylist(){
+  $("playlist").replaceChildren();
+  tracks.forEach((track,i)=>{
+        const button=document.createElement("button");
+        button.className="full";
+        button.textContent=(i===songIndex?"▶ ":"")+track.name;
+        button.onclick=()=>selectSong(i,true);
+        $("playlist").append(button);
+  });
+}
+function selectSong(index,start=false){
+  if(!tracks.length)return;
+  songIndex=(index+tracks.length)%tracks.length;
+  audio.src=tracks[songIndex].url;
+  audio.load();
+  $("songName").textContent=tracks[songIndex].name;
+  renderPlaylist();
+  if(start)playMusic();
+}
+async function playMusic(){
+  if(!tracks.length){
+        reply("Please upload some music first.");
+        return;
+  }
+  initAudio();
+  if(!audio.src)selectSong(songIndex);
+  try{
+        await audio.play();
+        $("play").textContent="⏸";
+  }catch(error){
+        log("Music playback was blocked or failed.");
+  }
+}
+function pauseMusic(){
+  audio.pause();
+  $("play").textContent="▶";
+}
+function nextSong(){
+  if(!tracks.length)return;
+  const next=shuffle&&tracks.length>1
+        ?(songIndex+1+Math.floor(Math.random()*(tracks.length-1)))%tracks.length
+        :songIndex+1;
+  selectSong(next,true);
+}
+$("play").onclick=()=>{
+  if(audio.paused)playMusic();
+  else pauseMusic();
+};
+$("next").onclick=nextSong;
+$("previous").onclick=()=>selectSong(songIndex-1,true);
+$("shuffle").onclick=()=>{
+  shuffle=!shuffle;
+  $("shuffle").style.color=shuffle?"#54ffc4":"#00f3ff";
+};
+$("volume").oninput=e=>audio.volume=Number(e.target.value);
+$("files").onchange=e=>{
+  const files=[...e.target.files].filter(file=>
+        file.type.startsWith("audio/")||
+        /\.(mp3|wav|ogg|m4a|flac)$/i.test(file.name)
+  );
+  const first=tracks.length;
+  files.forEach(file=>{
+        const url=URL.createObjectURL(file);
+        objectURLs.push(url);
+        tracks.push({name:file.name,url});
+  });
+  if(files.length){
+        selectSong(first);
+        log(files.length+" songs uploaded.");
+  }
+  e.target.value="";
+};
+function duration(seconds){
+  if(!Number.isFinite(seconds))return "0:00";
+  return Math.floor(seconds/60)+":"+
+        String(Math.floor(seconds%60)).padStart(2,"0");
+}
+audio.ontimeupdate=()=>{
+  $("elapsed").textContent=duration(audio.currentTime);
+  if(Number.isFinite(audio.duration)&&audio.duration>0){
+        $("seek").value=audio.currentTime/audio.duration*100;
+  }
+};
+audio.onloadedmetadata=()=>{
+  $("duration").textContent=duration(audio.duration);
+};
+audio.onended=nextSong;
+audio.onpause=()=>$("play").textContent="▶";
+audio.onplay=()=>$("play").textContent="⏸";
+audio.onerror=()=>{
+  if(audio.currentSrc)log("Unable to play this audio file.");
+};
+$("seek").oninput=e=>{
+  if(Number.isFinite(audio.duration)){
+        audio.currentTime=audio.duration*Number(e.target.value)/100;
+  }
+};
+/* ARC REACTOR VISUALISER */
+const spectrum=$("spectrum");
+const sc=spectrum.getContext("2d");
+function animateReactor(){
+  sc.clearRect(0,0,340,340);
+  if(analyser&&frequencies){
+        analyser.getByteFrequencyData(frequencies);
+  }
+  let energy=0;
+  for(let i=0;i<64;i++){
+        const value=frequencies
+          ?frequencies[i%frequencies.length]/255:0;
+        energy+=value;
+        const angle=i*Math.PI*2/64;
+        const inner=143;
+        const length=7+value*40+
+          Math.sin(Date.now()/350+i)*2;
+        sc.strokeStyle="rgba(0,243,255,"+
+          (.25+value*.75)+")";
+        sc.lineWidth=2;
+        sc.beginPath();
+        sc.moveTo(
+          170+Math.cos(angle)*inner,
+          170+Math.sin(angle)*inner
+        );
+        sc.lineTo(
+          170+Math.cos(angle)*(inner+length),
+          170+Math.sin(angle)*(inner+length)
+        );
+        sc.stroke();
+  }
+  $("reactor").style.filter=
+        "drop-shadow(0 0 "+(15+energy/64*25)+"px #00f3ff88)";
+  requestAnimationFrame(animateReactor);
+}
+animateReactor();
+/* TASK MANAGER */
+let tasks=load("jarvis3_tasks",[]);
+if(!Array.isArray(tasks))tasks=[];
+function renderTasks(){
+  $("tasks").replaceChildren();
+  tasks.forEach(task=>{
+        const row=document.createElement("div");
+        row.className="item"+(task.done?" done":"");
+        const checkbox=document.createElement("input");
+        checkbox.type="checkbox";
+        checkbox.checked=!!task.done;
+        checkbox.onchange=()=>{
+          task.done=checkbox.checked;
+          save("jarvis3_tasks",tasks);
+          renderTasks();
+        };
+        const text=document.createElement("span");
+        text.textContent=task.text;
+        const remove=document.createElement("button");
+        remove.textContent="✕";
+        remove.onclick=()=>{
+          tasks=tasks.filter(t=>t.id!==task.id);
+          save("jarvis3_tasks",tasks);
+          renderTasks();
+        };
+        row.append(checkbox,text,remove);
+        $("tasks").append(row);
+  });
+  $("taskCount").textContent=
+        tasks.filter(t=>!t.done).length+
+        " pending / "+tasks.length+" total";
+}
+function addTask(text){
+  text=String(text).trim();
+  if(!text)return false;
+  tasks.push({id:uid(),text,done:false});
+  save("jarvis3_tasks",tasks);
+  renderTasks();
+  return true;
+}
+$("addTask").onclick=()=>{
+  if(addTask($("taskInput").value)){
+        $("taskInput").value="";
+        reply("Task added.");
+  }
+};
+$("taskInput").onkeydown=e=>{
+  if(e.key==="Enter")$("addTask").click();
+};
+renderTasks();
+/* ALARMS */
+let alarms=load("jarvis3_alarms",[]);
+if(!Array.isArray(alarms))alarms=[];
+let activeAlarm=null;
+let alarmQueue=[];
+let alarmOscillator=null;
+let alarmGain=null;
+function renderAlarms(){
+  $("alarms").replaceChildren();
+  [...alarms].sort((a,b)=>a.time-b.time).forEach(alarm=>{
+        const row=document.createElement("div");
+        row.className="item";
+        const text=document.createElement("span");
+        text.textContent=alarm.name+" · "+
+          new Date(alarm.time).toLocaleString("en-IN",{
+            timeZone:"Asia/Kolkata",
+            dateStyle:"short",
+            timeStyle:"short"
+          });
+        const remove=document.createElement("button");
+        remove.textContent="✕";
+        remove.onclick=()=>{
+          alarms=alarms.filter(a=>a.id!==alarm.id);
+          save("jarvis3_alarms",alarms);
+          renderAlarms();
+        };
+        row.append(text,remove);
+        $("alarms").append(row);
+  });
+}
+function addAlarm(name,time){
+  const timestamp=new Date(time).getTime();
+  if(!Number.isFinite(timestamp)||timestamp<=Date.now()){
+        reply("Choose a valid future alarm time.");
+        return false;
+  }
+  alarms.push({
+        id:uid(),
+        name:String(name).trim()||"JARVIS Alarm",
+        time:timestamp
+  });
+  save("jarvis3_alarms",alarms);
+  renderAlarms();
+  return true;
+}
+$("addAlarm").onclick=()=>{
+  if(addAlarm(("alarmDate").value)){
+        $("alarmName").value="";
+        $("alarmDate").value="";
+        reply("Alarm scheduled.");
+  }
+};
+function playAlarmSound(){
+  try{
+        initAudio();
+        if(!audioContext)return;
+        alarmOscillator=audioContext.createOscillator();
+        alarmGain=audioContext.createGain();
+        alarmOscillator.type="sine";
+        alarmOscillator.frequency.value=880;
+        alarmGain.gain.value=.12;
+        alarmOscillator.connect(alarmGain);
+        alarmGain.connect(audioContext.destination);
+        alarmOscillator.start();
+  }catch(error){
+        log("Alarm sound unavailable.");
+  }
+}
+function triggerAlarm(alarm){
+  if(activeAlarm){
+        alarmQueue.push(alarm);
+        return;
+  }
+  activeAlarm=alarm;
+  $("alertText").textContent=alarm.name;
+  $("alarmOverlay").style.display="flex";
+  log("ALARM: "+alarm.name);
+  playAlarmSound();
+  if("Notification" in window&&
+         Notification.permission==="granted"){
+        try{
+          new Notification("JARVIS ALERT",{body:alarm.name});
+        }catch(error){}
+  }
+}
+$("dismiss").onclick=()=>{
+  try{
+        alarmOscillator?.stop();
+        alarmOscillator?.disconnect();
+        alarmGain?.disconnect();
+  }catch(error){}
+  alarmOscillator=null;
+  alarmGain=null;
+  activeAlarm=null;
+  $("alarmOverlay").style.display="none";
+  if(alarmQueue.length){
+        triggerAlarm(alarmQueue.shift());
+  }
+};
+function checkAlarms(){
+  const now=Date.now();
+  const due=alarms.filter(a=>a.time<=now);
+  if(!due.length)return;
+  alarms=alarms.filter(a=>a.time>now);
+  save("jarvis3_alarms",alarms);
+  renderAlarms();
+  due.forEach(triggerAlarm);
+}
+renderAlarms();
+checkAlarms();
+setInterval(checkAlarms,1000);
+/* NOTES */
+$("notes").value=load("jarvis3_notes","");
+$("notes").oninput=()=>{
+  save("jarvis3_notes",$("notes").value);
+};
+/* STUDY TIMER */
+let focusSeconds=1500;
+let focusRunning=false;
+let focusLast=0;
+function showFocus(){
+  $("focusDisplay").textContent=
+        Math.floor(focusSeconds/60)+":"+
+        String(focusSeconds%60).padStart(2,"0");
+}
+function resetFocus(){
+  focusRunning=false;
+  const minutes=Math.max(1,Math.min(180,
+        Number($("focusMinutes").value)||25
+  ));
+  focusSeconds=Math.round(minutes*60);
+  showFocus();
+}
+$("focusStart").onclick=()=>{
+  if(focusSeconds<=0)resetFocus();
+  focusRunning=true;
+  focusLast=Date.now();
+};
+$("focusPause").onclick=()=>focusRunning=false;
+$("focusReset").onclick=resetFocus;
+setInterval(()=>{
+  if(!focusRunning)return;
+  const now=Date.now();
+  const elapsed=Math.floor((now-focusLast)/1000);
+  if(elapsed<1)return;
+  focusLast+=elapsed*1000;
+  focusSeconds=Math.max(0,focusSeconds-elapsed);
+  showFocus();
+  if(focusSeconds===0){
+        focusRunning=false;
+        triggerAlarm({name:"Study session complete"});
+  }
+},250);
+showFocus();
+/* WEBSITE LAUNCHER */
+const websites={
+  youtube:"https://www.youtube.com",
+  gmail:"https://mail.google.com",
+  google:"https://www.google.com",
+  reddit:"https://www.reddit.com",
+  github:"https://github.com",
+  pinterest:"https://www.pinterest.com",
+  drive:"https://drive.google.com",
+  classroom:"https://classroom.google.com",
+  roblox:"https://www.roblox.com",
+  spotify:"https://open.spotify.com",
+  whatsapp:"https://web.whatsapp.com",
+  wikipedia:"https://www.wikipedia.org",
+  chatgpt:"https://chatgpt.com",
+  instagram:"https://www.instagram.com"
+};
+function openSite(name,spoken=false){
+  const key=String(name).toLowerCase().trim()
+        .replace(/^https?:\/\//,"")
+        .replace(/^www\./,"")
+        .replace(/\s+/g,"");
+  if(!/^[a-z0-9.-]+$/.test(key)){
+        reply("Invalid website name.",spoken);
+        return;
+  }
+  const url=websites[key]||
+        "https://www."+(key.includes(".")?key:key+".com");
+  const tab=window.open(url,"_blank");
+  if(tab){
+        try{tab.opener=null}catch(error){}
+        reply("Opening "+key,spoken);
+  }else{
+        reply("Chrome blocked the new tab. Allow pop-ups for JARVIS.",spoken);
+  }
+}
+[
+  "YouTube","Gmail","Google",
+  "Reddit","GitHub","Pinterest",
+  "Drive","Classroom","Roblox"
+].forEach(name=>{
+  const button=document.createElement("button");
+  button.textContent=name;
+  button.onclick=()=>openSite(name);
+  $("launchers").append(button);
+});
+function searchGoogle(query,spoken=false){
+  query=String(query).trim();
+  if(!query){
+        reply("Please provide a search query.",spoken);
+        return;
+  }
+  const tab=window.open(
+        "https://www.google.com/search?q="+encodeURIComponent(query),
+        "_blank"
+  );
+  if(tab){
+        try{tab.opener=null}catch(error){}
+        reply("Searching Google for "+query,spoken);
+  }else{
+        reply("Chrome blocked the search tab.",spoken);
+  }
+}
+/* CLICK-TO-SPEAK VOICE SYSTEM */
+const Recognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null;
+let listening=false;
+let starting=false;
+let voiceSession=false;
+let voiceTimeout=null;
+function stopListening(){
+  clearTimeout(voiceTimeout);
+  voiceSession=false;
+  if(recognition&&(listening||starting)){
+        try{recognition.stop()}catch(error){}
+  }
+  $("reactor").classList.remove("listening");
+  $("micStatus").textContent="● MICROPHONE OFF";
+}
+if(Recognition){
+  recognition=new Recognition();
+  recognition.lang="en-IN";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{
+        starting=false;
+        listening=true;
+        $("reactor").classList.add("listening");
+        $("micStatus").textContent="● LISTENING...";
+        status("SPEAK YOUR COMMAND");
+        // Safety timeout if no speech is detected.
+        voiceTimeout=setTimeout(()=>{
+          if(listening){
+            status("LISTENING TIMED OUT");
+            stopListening();
+          }
+        },15000);
+  };
+  recognition.onspeechstart=()=>{
+        clearTimeout(voiceTimeout);
+        $("micStatus").textContent="● SPEECH DETECTED";
+  };
+  recognition.onspeechend=()=>{
+        $("micStatus").textContent="● PROCESSING SPEECH";
+        try{recognition.stop()}catch(error){}
+  };
+  recognition.onresult=event=>{
+        const transcript=event.results[0]?.[0]?.transcript?.trim();
+        if(transcript){
+          log("HEARD: "+transcript,"user");
+          executeCommand(transcript,true);
+        }
+  };
+  recognition.onerror=event=>{
+        log("Microphone error: "+event.error);
+        status("VOICE RECOGNITION ERROR");
+        stopListening();
+  };
+  recognition.onend=()=>{
+        listening=false;
+        starting=false;
+        voiceSession=false;
+        clearTimeout(voiceTimeout);
+        $("reactor").classList.remove("listening");
+        $("micStatus").textContent="● MICROPHONE OFF";
+  };
+}
+$("reactor").onclick=()=>{
+  if(!recognition){
+        reply("Speech recognition is unavailable. Use the command box.");
+        return;
+  }
+  if(listening||starting){
+        stopListening();
+        status("MICROPHONE DEACTIVATED");
+        return;
+  }
+  speechAllowed=true;
+  voiceSession=true;
+  starting=true;
+  try{
+        recognition.start();
+  }catch(error){
+        starting=false;
+        voiceSession=false;
+        log("Could not activate microphone: "+error.message);
+  }
+};
+/* VOICE ALARMS */
+function voiceAlarm(text,spoken){
+  const match=text.match(
+        /^(\d{1,2}):(\d{2})(?:\s*(am|pm))?$/i
+  );
+  if(!match){
+        reply("Use a time such as 7:30 AM.",spoken);
+        return;
+  }
+  let hour=Number(match[1]);
+  const minute=Number(match[2]);
+  const period=match[3]?.toLowerCase();
+  if(minute>59||hour>(period?12:23)||
+         hour<(period?1:0)){
+        reply("Invalid alarm time.",spoken);
+        return;
+  }
+  if(period){
+        hour=hour%12+(period==="pm"?12:0);
+  }
+  const parts=new Intl.DateTimeFormat("en-GB",{
+        timeZone:"Asia/Kolkata",
+        year:"numeric",month:"2-digit",day:"2-digit"
+  }).formatToParts(new Date());
+  const part=type=>Number(
+        parts.find(p=>p.type===type).value
+  );
+  let timestamp=Date.UTC(
+        part("year"),part("month")-1,part("day"),
+        hour,minute
+  )-330*60000;
+  if(timestamp<=Date.now()){
+        timestamp+=86400000;
+  }
+  if(addAlarm("Voice alarm",new Date(timestamp))){
+        reply("Alarm set for "+text,spoken);
+  }
+}
+/* COMMAND ENGINE */
+function executeCommand(raw,spoken=false){
+  let text=String(raw).trim()
+        .replace(/^jarvis[\s,:!]*/i,"");
+  if(!text)return;
+  const command=text.toLowerCase();
+  if(command==="help"||command==="commands"){
+        showHelp(spoken);
+  }
+  else if(command.startsWith("open ")){
+        openSite(text.slice(5),spoken);
+  }
+  else if(command.startsWith("search google for ")){
+        searchGoogle(text.slice(18),spoken);
+  }
+  else if(command.startsWith("search for ")){
+        searchGoogle(text.slice(11),spoken);
+  }
+  else if(command.includes("weather")||
+              command.includes("temperature")){
+        reply("Sarjapur weather: "+weatherSummary,spoken);
+  }
+  else if(/\btime\b/.test(command)){
+        reply("The time is "+clockFormat.format(new Date())+
+          " IST.",spoken);
+  }
+  else if(/\bdate\b|\btoday\b/.test(command)){
+        reply("Today is "+dateFormat.format(new Date()),spoken);
+  }
+  else if(["play music","play song","resume music"].includes(command)){
+        playMusic();
+        reply("Playing music.",spoken);
+  }
+  else if(["pause music","stop music"].includes(command)){
+        pauseMusic();
+        reply("Music paused.",spoken);
+  }
+  else if(["next song","skip song"].includes(command)){
+        nextSong();
+        reply("Next track.",spoken);
+  }
+  else if(command==="previous song"){
+        selectSong(songIndex-1,true);
+        reply("Previous track.",spoken);
+  }
+  else if(command.startsWith("add task ")){
+        if(addTask(text.slice(9)))reply("Task added.",spoken);
+  }
+  else if(command==="list tasks"||command==="show tasks"){
+        const pending=tasks.filter(t=>!t.done);
+        reply(
+          pending.length
+            ?"Pending tasks: "+pending.slice(0,5)
+              .map(t=>t.text).join(", ")
+            :"No pending tasks.",
+          spoken
+        );
+  }
+  else if(command.startsWith("set alarm for ")){
+        voiceAlarm(text.slice(14).trim(),spoken);
+  }
+  else if(command==="start focus timer"){
+        $("focusStart").click();
+        reply("Focus timer started.",spoken);
+  }
+  else if(command==="pause focus timer"){
+        $("focusPause").click();
+        reply("Focus timer paused.",spoken);
+  }
+  else if(command==="fullscreen"){
+        toggleFullscreen();
+        reply("Fullscreen requested.",spoken);
+  }
+  else if(command.includes("who are you")){
+        reply("I am JARVIS, your personal browser assistant.",spoken);
+  }
+  else if(command.includes("hello")||command==="hey"){
+        reply("Hello. All systems operational.",spoken);
+  }
+  else if(command.includes("thank")){
+        reply("Always at your service.",spoken);
+  }
+  else{
+        reply("Command not recognised. Say help for commands.",spoken);
+  }
+}
+function showHelp(spoken=false){
+  [
+        "Open YouTube",
+        "Open Reddit",
+        "Search Google for football edits",
+        "What time is it",
+        "What's the weather",
+        "Play music",
+        "Pause music",
+        "Next song",
+        "Previous song",
+        "Add task study maths",
+        "List tasks",
+        "Set alarm for 7:30 AM",
+        "Start focus timer",
+        "Pause focus timer",
+        "Fullscreen"
+  ].forEach(item=>log("COMMAND: "+item));
+  reply("Available commands displayed.",spoken);
+}
+$("send").onclick=()=>{
+  const text=$("commandInput").value.trim();
+  if(!text)return;
+  log("USER: "+text,"user");
+  executeCommand(text,false);
+  $("commandInput").value="";
+};
+$("commandInput").onkeydown=e=>{
+  if(e.key==="Enter")$("send").click();
+};
+$("help").onclick=()=>showHelp();
+$("clear").onclick=()=>{
+  $("terminal").replaceChildren();
+  log("Terminal cleared.");
+};
+/* FULLSCREEN */
+async function toggleFullscreen(){
+  try{
+        if(document.fullscreenElement){
+          await document.exitFullscreen();
+        }else{
+          await document.documentElement.requestFullscreen();
+        }
+  }catch(error){
+        log("Fullscreen unavailable: "+error.message);
+  }
+}
+$("fullscreen").onclick=toggleFullscreen;
+/* NOTIFICATIONS */
+$("notify").onclick=async()=>{
+  if(!("Notification" in window)){
+        reply("Notifications are unavailable.");
+        return;
+  }
+  try{
+        const permission=await Notification.requestPermission();
+        reply("Notification permission: "+permission);
+  }catch(error){
+        reply("Notifications are unavailable in this context.");
+  }
+};
+/* BACKUP */
+$("backup").onclick=()=>{
+  const data={
+        tasks,
+        alarms,
+        notes:$("notes").value,
+        exported:new Date().toISOString()
+  };
+  const blob=new Blob(
+        [JSON.stringify(data,null,2)],
+        {type:"application/json"}
+  );
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="jarvis-backup.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+/* CLEANUP */
+addEventListener("beforeunload",()=>{
+  objectURLs.forEach(url=>URL.revokeObjectURL(url));
+});
+/* STARTUP */
+log("JARVIS OS 3.0 INITIALISED.");
+log("LOCATION: SARJAPUR, BANGALORE.");
+log("CLOCK: ASIA/KOLKATA.");
+log("VOICE: "+(Recognition?"AVAILABLE":"UNAVAILABLE"));
+log("CLICK ARC REACTOR TO ACTIVATE VOICE.");
+status("ALL SYSTEMS OPERATIONAL");
+</script>
+</body>
+</html>
